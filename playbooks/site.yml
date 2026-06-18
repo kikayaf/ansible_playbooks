@@ -1,0 +1,30 @@
+---
+# playbooks/site.yml
+# ---------------------------------------------------------------------------
+# Master orchestration playbook.
+# Runs all standard operations in the correct order:
+#   1. Verify connectivity
+#   2. Gather device facts
+#   3. Back up configurations
+#
+# Usage:
+#   ansible-playbook playbooks/site.yml -i inventory/hosts.yml
+#
+# Run only specific stages with tags:
+#   ansible-playbook playbooks/site.yml -i inventory/hosts.yml --tags backup
+# ---------------------------------------------------------------------------
+
+- name: "[1/3] Verify device connectivity"
+  ansible.builtin.import_playbook: check_connectivity.yml
+  tags:
+    - connectivity
+
+- name: "[2/3] Gather device facts"
+  ansible.builtin.import_playbook: gather_facts.yml
+  tags:
+    - facts
+
+- name: "[3/3] Back up device configurations"
+  ansible.builtin.import_playbook: backup_config.yml
+  tags:
+    - backup

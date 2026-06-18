@@ -1,0 +1,88 @@
+---
+# playbooks/check_connectivity.yml
+# ---------------------------------------------------------------------------
+# Verify that all Cisco IOS devices in the inventory are reachable before
+# running any configuration or fact-gathering operations.
+#
+# Strategy:
+#   1. Ping each device from the control node (ICMP).
+#   2. Attempt a simple IOS command (show version) to confirm SSH + auth.
+#
+# Usage:
+#   ansible-playbook playbooks/check_connectivity.yml -i inventory/hosts.yml
+#
+# Tags:
+#   connectivity — all tasks in this playbook
+#   ping         — ICMP reachability check only
+#   ssh          — SSH/CLI reachability check only
+# ---------------------------------------------------------------------------
+
+- name: Verify Cisco IOS device connectivity
+  hosts: cisco_ios
+  gather_facts: false
+
+  tasks:
+    # -----------------------------------------------------------------------
+    # 1. ICMP ping from the control node
+    # -----------------------------------------------------------------------
+    - name: Ping device from control node (ICMP)
+      ansible.builtin.wait_for:
+        host: "{{ ansible_host }}"
+        port: 22
+        timeout: 10
+        msg: >
+          Cannot reach {{ inventory_hostname }} ({{ ansible_host }}) on port 22.
+          Check that the device is powered on and reachable from the control node.
+      delegate_to: localhost
+      retries: 3
+      delay: 5
+      register: ping_result
+      until: ping_result is not failed
+      tags:
+        - connectivity
+        - ping
+
+    - name: Report ICMP reachability
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} ({{ ansible_host }}) is reachable on port 22"
+      tags:
+        - connectivity
+        - ping
+        - debug
+
+    # -----------------------------------------------------------------------
+    # 2. SSH / CLI check — run a harmless command to verify authentication
+    # -----------------------------------------------------------------------
+    - name: Verify SSH connectivity with 'show version'
+      cisco.ios.ios_command:
+        commands:
+          - show version
+      register: show_version_output
+      retries: 3
+      delay: 5
+      until: show_version_output is not failed
+      tags:
+        - connectivity
+        - ssh
+
+    - name: Report SSH connectivity and IOS version
+      ansible.builtin.debug:
+        msg:
+          - "{{ inventory_hostname }} SSH connectivity: OK"
+          - "IOS version line: {{ show_version_output.stdout_lines[0][0] | default('N/A') }}"
+      tags:
+        - connectivity
+        - ssh
+        - debug
+
+    # -----------------------------------------------------------------------
+    # 3. Summary
+    # -----------------------------------------------------------------------
+    - name: Connectivity check summary
+      ansible.builtin.debug:
+        msg: >
+          All connectivity checks passed for {{ inventory_hostname }}
+          ({{ ansible_host }}). Device is ready for automation tasks.
+      tags:
+        - connectivity
+        - debug

@@ -1,0 +1,54 @@
+---
+# playbooks/backup_config.yml
+# ---------------------------------------------------------------------------
+# Back up running and startup configurations from Cisco IOS devices.
+#
+# Usage:
+#   # Back up all devices
+#   ansible-playbook playbooks/backup_config.yml -i inventory/hosts.yml
+#
+#   # Back up only running config
+#   ansible-playbook playbooks/backup_config.yml -i inventory/hosts.yml \
+#     --tags backup-running
+#
+#   # Override backup directory
+#   ansible-playbook playbooks/backup_config.yml -i inventory/hosts.yml \
+#     -e "backup_output_dir=/mnt/nas/network-backups"
+#
+#   # Limit to a single device
+#   ansible-playbook playbooks/backup_config.yml -i inventory/hosts.yml \
+#     --limit access-switch-01
+# ---------------------------------------------------------------------------
+
+- name: Back up Cisco IOS device configurations
+  hosts: cisco_ios
+  gather_facts: false   # IOS devices use ios_facts, not the default setup module
+
+  pre_tasks:
+    - name: Validate that ansible_host is defined for each device
+      ansible.builtin.assert:
+        that:
+          - ansible_host is defined
+          - ansible_host | length > 0
+        fail_msg: >
+          'ansible_host' is not set for {{ inventory_hostname }}.
+          Please define it in your inventory file.
+        success_msg: "ansible_host is set to {{ ansible_host }} — OK"
+      tags:
+        - always
+
+    - name: Ensure at least one backup type is enabled
+      ansible.builtin.assert:
+        that:
+          - backup_running_config | bool or backup_startup_config | bool
+        fail_msg: >
+          Both backup_running_config and backup_startup_config are false.
+          Enable at least one to proceed.
+        success_msg: "Backup configuration validated — OK"
+      tags:
+        - always
+
+  roles:
+    - role: ios_backup
+      tags:
+        - backup

@@ -1,0 +1,43 @@
+---
+# playbooks/gather_facts.yml
+# ---------------------------------------------------------------------------
+# Gather facts from Cisco IOS devices using the ios_facts_gather role.
+#
+# Usage:
+#   # Gather all default subsets
+#   ansible-playbook playbooks/gather_facts.yml -i inventory/hosts.yml
+#
+#   # Gather only interface facts
+#   ansible-playbook playbooks/gather_facts.yml -i inventory/hosts.yml \
+#     --tags interfaces
+#
+#   # Gather facts and save to JSON files
+#   ansible-playbook playbooks/gather_facts.yml -i inventory/hosts.yml \
+#     -e "facts_save_to_file=true"
+#
+#   # Limit to a single device
+#   ansible-playbook playbooks/gather_facts.yml -i inventory/hosts.yml \
+#     --limit core-router-01
+# ---------------------------------------------------------------------------
+
+- name: Gather Cisco IOS device facts
+  hosts: cisco_ios
+  gather_facts: false   # IOS devices use ios_facts, not the default setup module
+
+  pre_tasks:
+    - name: Validate that ansible_host is defined for each device
+      ansible.builtin.assert:
+        that:
+          - ansible_host is defined
+          - ansible_host | length > 0
+        fail_msg: >
+          'ansible_host' is not set for {{ inventory_hostname }}.
+          Please define it in your inventory file.
+        success_msg: "ansible_host is set to {{ ansible_host }} — OK"
+      tags:
+        - always
+
+  roles:
+    - role: ios_facts_gather
+      tags:
+        - facts

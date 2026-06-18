@@ -1,0 +1,123 @@
+---
+# playbooks/gather_config.yml
+# ---------------------------------------------------------------------------
+# Gather running and startup configurations from Cisco IOS devices and
+# display them. Optionally save them to files on the control node.
+#
+# Usage:
+#   # Display configs (no file output)
+#   ansible-playbook playbooks/gather_config.yml -i inventory/hosts.yml
+#
+#   # Save configs to files
+#   ansible-playbook playbooks/gather_config.yml -i inventory/hosts.yml \
+#     -e "config_save_to_file=true"
+#
+#   # Gather only running config
+#   ansible-playbook playbooks/gather_config.yml -i inventory/hosts.yml \
+#     --tags running
+# ---------------------------------------------------------------------------
+
+- name: Gather Cisco IOS running and startup configurations
+  hosts: cisco_ios
+  gather_facts: false
+
+  vars:
+    # Set to true to write configs to files on the control node
+    config_save_to_file: false
+    # Output directory for saved config files
+    config_output_dir: "./output/configs"
+
+  pre_tasks:
+    - name: Validate that ansible_host is defined
+      ansible.builtin.assert:
+        that:
+          - ansible_host is defined
+          - ansible_host | length > 0
+        fail_msg: "'ansible_host' is not set for {{ inventory_hostname }}."
+        success_msg: "ansible_host validated — OK"
+      tags:
+        - always
+
+    - name: Create config output directory on control node
+      ansible.builtin.file:
+        path: "{{ config_output_dir }}"
+        state: directory
+        mode: "0755"
+      delegate_to: localhost
+      run_once: true
+      when: config_save_to_file | bool
+      tags:
+        - always
+
+  tasks:
+    # -----------------------------------------------------------------------
+    # Running configuration
+    # -----------------------------------------------------------------------
+    - name: Gather running configuration via ios_facts
+      cisco.ios.ios_facts:
+        gather_subset:
+          - config
+      register: ios_config_facts
+      retries: 3
+      delay: 5
+      until: ios_config_facts is not failed
+      tags:
+        - config
+        - running
+
+    - name: Display running configuration
+      ansible.builtin.debug:
+        var: ansible_net_config
+      tags:
+        - config
+        - running
+        - debug
+
+    - name: Save running configuration to file
+      ansible.builtin.copy:
+        content: "{{ ansible_net_config }}"
+        dest: "{{ config_output_dir }}/{{ inventory_hostname }}_running.txt"
+        mode: "0644"
+      delegate_to: localhost
+      when:
+        - config_save_to_file | bool
+        - ansible_net_config is defined
+      tags:
+        - config
+        - running
+
+    # -----------------------------------------------------------------------
+    # Startup configuration
+    # -----------------------------------------------------------------------
+    - name: Fetch startup configuration
+      cisco.ios.ios_command:
+        commands:
+          - show startup-config
+      register: startup_config_raw
+      retries: 3
+      delay: 5
+      until: startup_config_raw is not failed
+      tags:
+        - config
+        - startup
+
+    - name: Display startup configuration
+      ansible.builtin.debug:
+        var: startup_config_raw.stdout[0]
+      tags:
+        - config
+        - startup
+        - debug
+
+    - name: Save startup configuration to file
+      ansible.builtin.copy:
+        content: "{{ startup_config_raw.stdout[0] }}"
+        dest: "{{ config_output_dir }}/{{ inventory_hostname }}_startup.txt"
+        mode: "0644"
+      delegate_to: localhost
+      when:
+        - config_save_to_file | bool
+        - startup_config_raw is not failed
+      tags:
+        - config
+        - startup

@@ -1,0 +1,27 @@
+---
+# roles/ios_facts_gather/defaults/main.yml
+# ---------------------------------------------------------------------------
+# Default variables for the ios_facts_gather role.
+# All values can be overridden in group_vars, host_vars, or at the CLI with
+# -e "variable=value".
+# ---------------------------------------------------------------------------
+
+# Fact subsets to collect from each device.
+# Valid values: all, min, hardware, config, interfaces, <subset_name>
+facts_gather_subset:
+  - interfaces
+  - hardware
+  - config
+
+# When true, write collected facts to a JSON file on the control node.
+facts_save_to_file: false
+
+# Directory (on the control node) where JSON fact files are written.
+# The directory is created automatically if it does not exist.
+facts_output_dir: "./output/facts"
+
+# Number of retries on transient connection failures.
+task_retries: 3
+
+# Seconds to wait between retries.
+task_retry_delay: 5

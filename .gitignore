@@ -1,0 +1,23 @@
+# Ansible output directories
+output/
+.cache/
+
+# Local inventory overrides (contain real IPs / credentials)
+inventory/hosts.local.yml
+inventory/group_vars/*_vault.yml
+
+# Ansible retry files
+*.retry
+
+# Python virtual environment
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Editor / OS artefacts
+.DS_Store
+*.swp
+*.swo
+.idea/
+.vscode/

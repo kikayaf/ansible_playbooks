@@ -1,0 +1,68 @@
+---
+# inventory/group_vars/cisco_ios.yml
+# ---------------------------------------------------------------------------
+# Variables shared by ALL hosts in the cisco_ios group.
+# Sensitive values (passwords, keys) should be stored in an Ansible Vault
+# encrypted file (e.g. cisco_ios_vault.yml) and referenced here.
+# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# Connection settings
+# ---------------------------------------------------------------------------
+
+# Ansible connection plugin for Cisco IOS devices
+ansible_connection: ansible.netcommon.network_cli
+
+# Network OS identifier (used by ios_facts, ios_command, etc.)
+ansible_network_os: cisco.ios.ios
+
+# SSH transport — ansible-pylibssh is faster than paramiko
+ansible_python_interpreter: auto_silent
+
+# Credentials — set via environment variables or Vault, NOT hardcoded here
+# ansible_user:     "{{ vault_ios_username }}"
+# ansible_password: "{{ vault_ios_password }}"
+# ansible_become:   true
+# ansible_become_method: enable
+# ansible_become_password: "{{ vault_ios_enable_password }}"
+
+# SSH timeout (seconds) — increase for slow WAN links
+ansible_command_timeout: 60
+ansible_connect_timeout: 60
+
+# ---------------------------------------------------------------------------
+# Fact-gathering defaults (consumed by the ios_facts_gather role)
+# ---------------------------------------------------------------------------
+
+# Subsets to collect by default; override per host/group as needed
+facts_gather_subset:
+  - interfaces
+  - hardware
+  - config
+
+# Save collected facts to JSON files on the control node
+facts_save_to_file: false
+
+# Directory on the control node where fact JSON files are written
+facts_output_dir: "./output/facts"
+
+# ---------------------------------------------------------------------------
+# Backup defaults (consumed by the ios_backup role)
+# ---------------------------------------------------------------------------
+
+# Directory on the control node where config backups are stored
+backup_output_dir: "./output/backups"
+
+# Which configurations to back up
+backup_running_config: true
+backup_startup_config: true
+
+# ---------------------------------------------------------------------------
+# Retry / resilience settings
+# ---------------------------------------------------------------------------
+
+# Number of retries for transient network errors
+task_retries: 3
+
+# Delay (seconds) between retries
+task_retry_delay: 5

@@ -1,0 +1,28 @@
+# Python / Ansible dependencies for the ansible_playbooks project
+#
+# Install with:
+#   pip install -r requirements.txt
+#
+# Then install the required Ansible collection:
+#   ansible-galaxy collection install cisco.ios
+
+# Core automation engine
+ansible>=2.14,<3.0
+
+# SSH transport library for network devices (faster than paramiko)
+ansible-pylibssh>=1.1.0
+
+# Linting and code quality
+ansible-lint>=6.22.0
+
+# YAML linting (used by ansible-lint)
+yamllint>=1.33.0
+
+# Jinja2 templating (pinned to a version compatible with Ansible 2.14+)
+Jinja2>=3.1.0
+
+# Netmiko — optional, useful for raw CLI interactions alongside ios_facts
+# netmiko>=4.3.0
+
+# Nornir — optional, alternative automation framework
+# nornir>=3.4.0

@@ -1,0 +1,27 @@
+---
+# roles/ios_backup/defaults/main.yml
+# ---------------------------------------------------------------------------
+# Default variables for the ios_backup role.
+# All values can be overridden in group_vars, host_vars, or at the CLI with
+# -e "variable=value".
+# ---------------------------------------------------------------------------
+
+# Directory (on the control node) where backup files are stored.
+# Sub-directories are created per device: <backup_output_dir>/<hostname>/
+backup_output_dir: "./output/backups"
+
+# Back up the running configuration (show running-config).
+backup_running_config: true
+
+# Back up the startup configuration (show startup-config).
+backup_startup_config: true
+
+# Timestamp format used in backup file names.
+# Example result: router1_running_2024-01-15T14-30-00.txt
+backup_timestamp_format: "%Y-%m-%dT%H-%M-%S"
+
+# Number of retries on transient connection failures.
+task_retries: 3
+
+# Seconds to wait between retries.
+task_retry_delay: 5

@@ -1,42 +1,33 @@
 ---
-# =============================================================================
-# Group Variables — cisco_ios
-# =============================================================================
-# These variables apply to every host in the [cisco_ios] inventory group.
-# They can be overridden by host-specific variables defined in
-# inventory/host_vars/<hostname>.yml or inline in hosts.ini.
-# =============================================================================
+# Cisco IOS Group Variables
+# Connection settings for Cisco IOS devices
 
-# ----- Connection settings ---------------------------------------------------
-
-# Use the network_cli connection plugin for SSH-based CLI automation.
-# Required for all ios_* Ansible modules.
+# Connection settings
 ansible_connection: network_cli
-
-# Tell Ansible which network OS parser/module set to use.
 ansible_network_os: ios
+ansible_user: admin
 
-# SSH port (default 22). Change to 23 if using Telnet (legacy devices).
-ansible_port: 22
+# Use Ansible Vault for password (recommended)
+# Create vault with: ansible-vault create inventory/group_vars/vault.yml
+# Then uncomment these lines:
+# ansible_password: "{{ vault_cisco_password }}"
+# ansible_become_password: "{{ vault_enable_password }}"
 
-# ----- Authentication --------------------------------------------------------
-# Credentials are intentionally left out here so they can be set per host in
-# hosts.ini or encrypted with ansible-vault in host_vars files.
-# If all devices share the same credentials, uncomment and fill in below:
+# For testing only - replace with vault in production
+ansible_password: "cisco123"
 
-# ansible_user: admin
-# ansible_password: !vault |
-#   <ansible-vault encrypted string>
-#   Generate with: ansible-vault encrypt_string '<password>' --name 'ansible_password'
+# Privilege escalation
+ansible_become: yes
+ansible_become_method: enable
 
-# ----- Privilege escalation (enable mode) ------------------------------------
-# Uncomment if your playbooks need to enter privileged exec mode (enable).
+# Connection timeout settings
+ansible_command_timeout: 30
+ansible_connect_timeout: 30
 
-# ansible_become: yes
-# ansible_become_method: enable
-# ansible_become_password: !vault |
-#   <ansible-vault encrypted string>
+# SSH settings
+ansible_ssh_common_args: '-o StrictHostKeyChecking=no'
 
-# ----- SSH hardening / timeout -----------------------------------------------
-# Increase if devices are slow to respond during initial SSH negotiation.
-# ansible_command_timeout: 30
+# Persistent connection settings
+ansible_persistent_connect_timeout: 30
+ansible_persistent_command_timeout: 30
+ansible_persistent_log_messages: yes

@@ -1,0 +1,42 @@
+---
+# =============================================================================
+# Group Variables — cisco_ios
+# =============================================================================
+# These variables apply to every host in the [cisco_ios] inventory group.
+# They can be overridden by host-specific variables defined in
+# inventory/host_vars/<hostname>.yml or inline in hosts.ini.
+# =============================================================================
+
+# ----- Connection settings ---------------------------------------------------
+
+# Use the network_cli connection plugin for SSH-based CLI automation.
+# Required for all ios_* Ansible modules.
+ansible_connection: network_cli
+
+# Tell Ansible which network OS parser/module set to use.
+ansible_network_os: ios
+
+# SSH port (default 22). Change to 23 if using Telnet (legacy devices).
+ansible_port: 22
+
+# ----- Authentication --------------------------------------------------------
+# Credentials are intentionally left out here so they can be set per host in
+# hosts.ini or encrypted with ansible-vault in host_vars files.
+# If all devices share the same credentials, uncomment and fill in below:
+
+# ansible_user: admin
+# ansible_password: !vault |
+#   <ansible-vault encrypted string>
+#   Generate with: ansible-vault encrypt_string '<password>' --name 'ansible_password'
+
+# ----- Privilege escalation (enable mode) ------------------------------------
+# Uncomment if your playbooks need to enter privileged exec mode (enable).
+
+# ansible_become: yes
+# ansible_become_method: enable
+# ansible_become_password: !vault |
+#   <ansible-vault encrypted string>
+
+# ----- SSH hardening / timeout -----------------------------------------------
+# Increase if devices are slow to respond during initial SSH negotiation.
+# ansible_command_timeout: 30

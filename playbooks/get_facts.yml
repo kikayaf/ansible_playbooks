@@ -1,0 +1,69 @@
+---
+# Playbook: Gather Facts from Cisco IOS Devices
+# Description: Collects comprehensive device information including hardware, 
+#              software version, interfaces, and configuration details
+# Usage: ansible-playbook -i inventory/hosts.ini playbooks/get_facts.yml
+
+- name: Gather facts from Cisco IOS devices
+  hosts: cisco_ios
+  gather_facts: yes
+  connection: network_cli
+  
+  vars:
+    # Output directory for saved facts
+    facts_output_dir: "./device_facts"
+    timestamp: "{{ ansible_date_time.iso8601_basic_short }}"
+
+  tasks:
+    - name: Create output directory for facts
+      delegate_to: localhost
+      file:
+        path: "{{ facts_output_dir }}"
+        state: directory
+        mode: '0755'
+      run_once: yes
+      tags: [always]
+
+    - name: Gather all facts from IOS devices
+      cisco.ios.ios_facts:
+        gather_subset:
+          - all
+      register: device_facts
+      tags: [facts, gather]
+
+    - name: Display device hostname
+      debug:
+        msg: "Device: {{ ansible_net_hostname }} ({{ ansible_net_version }})"
+      tags: [facts, display]
+
+    - name: Display interface summary
+      debug:
+        msg: "Interfaces: {{ ansible_net_interfaces | length }} total"
+      tags: [facts, display, interfaces]
+
+    - name: Save facts to JSON file
+      delegate_to: localhost
+      copy:
+        content: "{{ device_facts | to_nice_json }}"
+        dest: "{{ facts_output_dir }}/{{ inventory_hostname }}_facts_{{ timestamp }}.json"
+      tags: [facts, save]
+
+    - name: Create summary report
+      delegate_to: localhost
+      blockinfile:
+        path: "{{ facts_output_dir }}/summary_{{ timestamp }}.txt"
+        create: yes
+        marker: "# {mark} {{ inventory_hostname }}"
+        block: |
+          Device: {{ ansible_net_hostname }}
+          Model: {{ ansible_net_model }}
+          Version: {{ ansible_net_version }}
+          Serial: {{ ansible_net_serialnum }}
+          Interfaces: {{ ansible_net_interfaces | length }}
+          Memory: {{ ansible_net_memtotal_mb }} MB
+      tags: [facts, save, summary]
+
+    - name: Display completion message
+      debug:
+        msg: "Facts gathered successfully for {{ inventory_hostname }}"
+      tags: [always]

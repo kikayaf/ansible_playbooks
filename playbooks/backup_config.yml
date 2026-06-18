@@ -1,0 +1,46 @@
+---
+# Playbook: Backup Cisco IOS Device Configurations
+# Description: Retrieves and saves running configurations from network devices
+# Usage: ansible-playbook -i inventory/hosts.ini playbooks/backup_config.yml
+
+- name: Backup Cisco IOS device configurations
+  hosts: cisco_ios
+  gather_facts: no
+  connection: network_cli
+  
+  vars:
+    backup_dir: "./backups"
+    timestamp: "{{ ansible_date_time.iso8601_basic_short }}"
+
+  tasks:
+    - name: Create backup directory
+      delegate_to: localhost
+      file:
+        path: "{{ backup_dir }}/{{ timestamp }}"
+        state: directory
+        mode: '0755'
+      run_once: yes
+      tags: [always]
+
+    - name: Backup device configuration
+      cisco.ios.ios_config:
+        backup: yes
+        backup_options:
+          filename: "{{ inventory_hostname }}_{{ timestamp }}.cfg"
+          dir_path: "{{ backup_dir }}/{{ timestamp }}"
+      register: backup_result
+      tags: [backup]
+
+    - name: Display backup location
+      debug:
+        msg: "Configuration backed up to: {{ backup_result.backup_path }}"
+      when: backup_result.backup_path is defined
+      tags: [backup, display]
+
+    - name: Create backup index file
+      delegate_to: localhost
+      lineinfile:
+        path: "{{ backup_dir }}/backup_index.txt"
+        line: "{{ timestamp }} - {{ inventory_hostname }} - {{ ansible_host | default('N/A') }}"
+        create: yes
+      tags: [backup, index]

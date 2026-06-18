@@ -1,0 +1,39 @@
+# Ansible Inventory File
+# Copy this file to hosts.ini and update with your network devices
+
+# Cisco IOS Devices
+[cisco_ios]
+# router1 ansible_host=192.168.1.1
+# switch1 ansible_host=192.168.1.2
+# switch2 ansible_host=192.168.1.3
+
+# Cisco IOS-XE Devices
+[cisco_iosxe]
+# router2 ansible_host=192.168.1.10
+
+# All Cisco Devices
+[cisco:children]
+cisco_ios
+cisco_iosxe
+
+# Production Environment
+[production]
+# router1
+# switch1
+
+# Development Environment
+[development]
+# switch2
+
+# By Location
+[datacenter1]
+# router1
+# switch1
+
+[datacenter2]
+# switch2
+
+# Variables can be set per host
+[cisco_ios]
+# router1 ansible_host=192.168.1.1 ansible_user=admin1
+# switch1 ansible_host=192.168.1.2 ansible_user=admin2

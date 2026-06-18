@@ -1,24 +1,28 @@
 ---
-# Run this playbook against the cisco_ios inventory group:
-#   ansible-playbook -i inventory/hosts.ini get_facts.yml
-#
-# Make sure inventory/hosts.ini is populated with your device details and
-# inventory/group_vars/cisco_ios.yml contains the correct connection settings
-# before executing.
+# This file has been moved to playbooks/get_facts.yml
+# Please use: ansible-playbook -i inventory/hosts.ini playbooks/get_facts.yml
 
-- name: Gather Cisco IOS device facts
-  hosts: cisco_ios
+- name: Redirect to new playbook location
+  hosts: localhost
   gather_facts: no
-
+  
   tasks:
-    - debug:
-        var: ansible_facts
-
-    - name: Collect All IOS facts
-      ios_facts:
-        gather_subset: interfaces
-      register: output
-
-    - name: Print Subset All 01
+    - name: Display migration message
       debug:
-        var: output
+        msg: |
+          ⚠️  NOTICE: Playbook location has changed!
+          
+          This playbook has been reorganized into the playbooks/ directory.
+          
+          Please use the new location:
+          ansible-playbook -i inventory/hosts.ini playbooks/get_facts.yml
+          
+          The enhanced version includes:
+          - Better error handling
+          - Fact saving to JSON files
+          - Summary report generation
+          - Improved documentation
+      
+    - name: Fail with helpful message
+      fail:
+        msg: "Please use the playbook from the new location: playbooks/get_facts.yml"

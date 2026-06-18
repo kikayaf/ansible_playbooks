@@ -1,0 +1,31 @@
+---
+# Cisco IOS Group Variables
+# Copy this file to cisco_ios.yml and update with your settings
+
+# Connection settings
+ansible_connection: network_cli
+ansible_network_os: ios
+ansible_user: admin
+
+# Use Ansible Vault for password (recommended)
+# ansible_password: "{{ vault_cisco_password }}"
+
+# Or set password directly (not recommended for production)
+# ansible_password: "your_password_here"
+
+# Privilege escalation
+ansible_become: yes
+ansible_become_method: enable
+# ansible_become_password: "{{ vault_enable_password }}"
+
+# Connection timeout settings
+ansible_command_timeout: 30
+ansible_connect_timeout: 30
+
+# SSH settings
+ansible_ssh_common_args: '-o StrictHostKeyChecking=no'
+
+# Persistent connection settings
+ansible_persistent_connect_timeout: 30
+ansible_persistent_command_timeout: 30
+ansible_persistent_log_messages: yes

@@ -1,0 +1,29 @@
+---
+# =============================================================================
+# Group Variables — webservers
+# =============================================================================
+# These variables apply to every host in the [webservers] inventory group.
+# They can be overridden by host-specific variables defined in
+# inventory/host_vars/<hostname>.yml or inline in hosts.ini.
+# =============================================================================
+
+# ----- Connection settings ---------------------------------------------------
+
+# Use the standard SSH connection plugin for Linux/Unix servers.
+ansible_connection: ssh
+
+# Python interpreter path on the remote hosts.
+# Ubuntu 20.04+ ships python3 by default; adjust if your distro differs.
+ansible_python_interpreter: /usr/bin/python3
+
+# ----- Privilege escalation --------------------------------------------------
+
+# Allow tasks to run as root via sudo (required for package installs,
+# service management, writing to system paths, etc.).
+ansible_become: yes
+ansible_become_method: sudo
+
+# If the sudo account requires a password, set it here (prefer ansible-vault):
+# ansible_become_password: !vault |
+#   <ansible-vault encrypted string>
+#   Generate with: ansible-vault encrypt_string '<password>' --name 'ansible_become_password'

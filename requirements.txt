@@ -1,0 +1,14 @@
+# Python dependencies for Cisco IOS Ansible automation
+# Install with: pip install -r requirements.txt
+
+# Core automation framework
+ansible>=8.0.0
+
+# Linting and best-practice checks
+ansible-lint>=6.0.0
+
+# SSH transport library used by network_cli
+paramiko>=3.0.0
+
+# Alternative SSH/Telnet library useful for ad-hoc device interaction
+netmiko>=4.0.0

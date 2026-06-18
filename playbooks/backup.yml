@@ -1,0 +1,53 @@
+---
+# playbooks/backup.yml
+# Save the running configuration of every Cisco IOS device to a local file.
+# Run: ansible-playbook playbooks/backup.yml
+#
+# Output files: backups/<hostname>_<YYYY-MM-DD>.cfg
+
+- name: Backup Cisco IOS running configurations
+  hosts: cisco_ios
+  gather_facts: no
+
+  vars:
+    # Override on the command line with -e "backup_dir=/custom/path"
+    backup_path: "{{ backup_dir | default('backups') }}"
+
+  tasks:
+
+    - name: Ensure the backup directory exists on the Ansible controller
+      file:
+        path: "{{ backup_path }}"
+        state: directory
+        mode: "0750"
+      delegate_to: localhost
+      run_once: true
+
+    - name: Fetch running configuration via ios_command
+      block:
+
+        - name: Run 'show running-config'
+          ios_command:
+            commands:
+              - show running-config
+          register: running_config
+
+        - name: Save running configuration to a timestamped file
+          copy:
+            content: "{{ running_config.stdout[0] }}"
+            dest: "{{ backup_path }}/{{ inventory_hostname }}_{{ ansible_date_time.date }}.cfg"
+            mode: "0640"
+          delegate_to: localhost
+
+        - name: Confirm backup file location
+          debug:
+            msg: >
+              Backup saved →
+              {{ backup_path }}/{{ inventory_hostname }}_{{ ansible_date_time.date }}.cfg
+
+      rescue:
+        - name: Report backup failure
+          debug:
+            msg: >
+              ERROR: Could not back up {{ inventory_hostname }}.
+              Verify connectivity and credentials.

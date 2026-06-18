@@ -1,0 +1,27 @@
+---
+# roles/ios_base/tasks/main.yml
+# Entry-point tasks for the ios_base role.
+# Validates device connectivity and gathers a standard set of IOS facts.
+
+- name: Validate basic IP connectivity (ping from controller)
+  wait_for:
+    host: "{{ ansible_host }}"
+    port: 22
+    timeout: "{{ ios_base_connect_timeout }}"
+    msg: >
+      Cannot reach {{ inventory_hostname }} ({{ ansible_host }}) on port 22
+      after {{ ios_base_connect_timeout }} seconds.
+  delegate_to: localhost
+
+- name: Gather baseline IOS facts
+  ios_facts:
+    gather_subset: "{{ ios_base_gather_subset }}"
+  register: ios_base_facts
+
+- name: Display connectivity confirmation
+  debug:
+    msg: >
+      ✓ Connected to {{ ansible_net_hostname | default(inventory_hostname) }}
+        model={{ ansible_net_model | default('N/A') }}
+        version={{ ansible_net_version | default('N/A') }}
+        serial={{ ansible_net_serialnum | default('N/A') }}

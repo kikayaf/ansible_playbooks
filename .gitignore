@@ -1,0 +1,25 @@
+# Ansible retry files
+*.retry
+
+# Log files
+*.log
+logs/
+
+# Vault password file – never commit this
+vault_pass.txt
+
+# Environment variable files
+.env
+
+# Per-host vault files (encrypted secrets live here, but the file itself
+# should never be committed unencrypted)
+host_vars/*/vault.yml
+
+# Python byte-code
+__pycache__/
+*.py[cod]
+
+# Editor / OS noise
+.DS_Store
+.idea/
+*.swp

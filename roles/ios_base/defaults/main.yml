@@ -1,0 +1,13 @@
+---
+# roles/ios_base/defaults/main.yml
+# Default variable values for the ios_base role.
+# Override any of these in group_vars, host_vars, or at the play level.
+
+# Seconds to wait for SSH port 22 to become reachable
+ios_base_connect_timeout: 30
+
+# Fact subsets gathered by the role; extend as needed
+ios_base_gather_subset:
+  - interfaces
+  - hardware
+  - config

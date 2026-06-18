@@ -1,17 +1,50 @@
 ---
+# get_facts.yml
+# Gather and display Cisco IOS device facts.
+# Run: ansible-playbook get_facts.yml
+
 - name: Gather Cisco IOS device facts
   hosts: all
   gather_facts: no
 
   tasks:
-    - debug:
-        var: ansible_facts
 
-    - name: Collect All IOS facts
-      ios_facts:
-        gather_subset: interfaces
-      register: output
+    - name: Collect IOS facts (interfaces subset)
+      block:
 
-    - name: Print Subset All 01
-      debug:
-        var: output
+        - name: Gather interface and hardware facts via ios_facts
+          ios_facts:
+            gather_subset:
+              - interfaces
+              - hardware
+          register: ios_fact_output
+
+        - name: Display full ios_facts output (raw debug)
+          debug:
+            var: ios_fact_output
+
+        - name: Display key interface facts in a readable summary
+          debug:
+            msg: |
+              Host      : {{ inventory_hostname }}
+              Model     : {{ ansible_net_model     | default('N/A') }}
+              IOS image : {{ ansible_net_image      | default('N/A') }}
+              Serial    : {{ ansible_net_serialnum  | default('N/A') }}
+              Interfaces:
+              {% for intf, data in (ansible_net_interfaces | default({})).items() %}
+                - {{ intf }}:
+                    description : {{ data.description | default('') }}
+                    macaddress  : {{ data.macaddress  | default('N/A') }}
+                    mtu         : {{ data.mtu         | default('N/A') }}
+                    bandwidth   : {{ data.bandwidth   | default('N/A') }}
+                    duplex      : {{ data.duplex       | default('N/A') }}
+                    lineprotocol: {{ data.lineprotocol | default('N/A') }}
+                    operstatus  : {{ data.operstatus   | default('N/A') }}
+              {% endfor %}
+
+      rescue:
+        - name: Report fact-gathering failure
+          debug:
+            msg: >
+              ERROR: Failed to gather facts from {{ inventory_hostname }}.
+              Check connectivity, credentials, and that the device is reachable.

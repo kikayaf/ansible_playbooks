@@ -1,0 +1,113 @@
+---
+# roles/ios_backup/tasks/main.yml
+# ---------------------------------------------------------------------------
+# Back up running and startup configurations from Cisco IOS devices.
+#
+# Backup files are saved to:
+#   <backup_output_dir>/<hostname>/<hostname>_running_<timestamp>.txt
+#   <backup_output_dir>/<hostname>/<hostname>_startup_<timestamp>.txt
+#
+# Tags available:
+#   backup         — all tasks in this role
+#   backup-running — running-config tasks only
+#   backup-startup — startup-config tasks only
+# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# 1. Capture a timestamp for use in file names
+# ---------------------------------------------------------------------------
+- name: Capture backup timestamp
+  ansible.builtin.set_fact:
+    backup_timestamp: "{{ lookup('pipe', 'date +' + backup_timestamp_format) }}"
+  delegate_to: localhost
+  tags:
+    - backup
+
+# ---------------------------------------------------------------------------
+# 2. Ensure per-device backup directory exists on the control node
+# ---------------------------------------------------------------------------
+- name: Create per-device backup directory
+  ansible.builtin.file:
+    path: "{{ backup_output_dir }}/{{ inventory_hostname }}"
+    state: directory
+    mode: "0755"
+  delegate_to: localhost
+  tags:
+    - backup
+
+# ---------------------------------------------------------------------------
+# 3. Collect and save the running configuration
+# ---------------------------------------------------------------------------
+- name: Fetch running configuration
+  cisco.ios.ios_command:
+    commands:
+      - show running-config
+  register: running_config_output
+  retries: "{{ task_retries }}"
+  delay: "{{ task_retry_delay }}"
+  until: running_config_output is not failed
+  when: backup_running_config | bool
+  tags:
+    - backup
+    - backup-running
+
+- name: Save running configuration to file
+  ansible.builtin.copy:
+    content: "{{ running_config_output.stdout[0] }}"
+    dest: >-
+      {{ backup_output_dir }}/{{ inventory_hostname }}/
+      {{- inventory_hostname }}_running_{{ backup_timestamp }}.txt
+    mode: "0644"
+  delegate_to: localhost
+  when:
+    - backup_running_config | bool
+    - running_config_output is defined
+    - running_config_output is not failed
+  tags:
+    - backup
+    - backup-running
+
+# ---------------------------------------------------------------------------
+# 4. Collect and save the startup configuration
+# ---------------------------------------------------------------------------
+- name: Fetch startup configuration
+  cisco.ios.ios_command:
+    commands:
+      - show startup-config
+  register: startup_config_output
+  retries: "{{ task_retries }}"
+  delay: "{{ task_retry_delay }}"
+  until: startup_config_output is not failed
+  when: backup_startup_config | bool
+  tags:
+    - backup
+    - backup-startup
+
+- name: Save startup configuration to file
+  ansible.builtin.copy:
+    content: "{{ startup_config_output.stdout[0] }}"
+    dest: >-
+      {{ backup_output_dir }}/{{ inventory_hostname }}/
+      {{- inventory_hostname }}_startup_{{ backup_timestamp }}.txt
+    mode: "0644"
+  delegate_to: localhost
+  when:
+    - backup_startup_config | bool
+    - startup_config_output is defined
+    - startup_config_output is not failed
+  tags:
+    - backup
+    - backup-startup
+
+# ---------------------------------------------------------------------------
+# 5. Report backup summary
+# ---------------------------------------------------------------------------
+- name: Report backup file locations
+  ansible.builtin.debug:
+    msg:
+      - "Backup complete for {{ inventory_hostname }}"
+      - "Directory : {{ backup_output_dir }}/{{ inventory_hostname }}/"
+      - "Timestamp : {{ backup_timestamp }}"
+  tags:
+    - backup
+    - debug

@@ -1,0 +1,36 @@
+# ansible-lint configuration
+# https://ansible-lint.readthedocs.io/configuring/
+
+# Minimum ansible-lint version required
+min_ansible_version: "2.14"
+
+# Rules to exclude (with justification)
+warn_list:
+  - yaml[line-length]       # Long lines are sometimes unavoidable in network tasks
+
+skip_list:
+  - fqcn[action-core]       # Allow short module names (e.g. debug vs ansible.builtin.debug)
+                             # for readability in network playbooks
+
+# Directories / files to exclude from linting
+exclude_paths:
+  - .git/
+  - .venv/
+  - .cache/
+  - output/
+  - tests/
+
+# Enforce FQCN for non-builtin collections (cisco.ios, etc.)
+use_default_rules: true
+
+# Treat warnings as errors in CI
+# warn_list: []   # uncomment to make all warnings errors
+
+# Profile: basic | moderate | safety | shared | production
+profile: moderate
+
+# Allow specific rule violations per file (use sparingly)
+# rules:
+#   no-changed-when:
+#     exclude:
+#       - playbooks/check_connectivity.yml

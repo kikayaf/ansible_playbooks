@@ -1,0 +1,27 @@
+---
+# tests/syntax_check.yml
+# ---------------------------------------------------------------------------
+# Syntax validation playbook.
+# Imports every playbook in the project so that `--syntax-check` validates
+# all of them in a single pass.
+#
+# Usage:
+#   ansible-playbook tests/syntax_check.yml --syntax-check
+#
+# This does NOT connect to any devices — it only parses YAML and Jinja2.
+# ---------------------------------------------------------------------------
+
+- name: Syntax check — check_connectivity.yml
+  ansible.builtin.import_playbook: ../playbooks/check_connectivity.yml
+
+- name: Syntax check — gather_facts.yml
+  ansible.builtin.import_playbook: ../playbooks/gather_facts.yml
+
+- name: Syntax check — backup_config.yml
+  ansible.builtin.import_playbook: ../playbooks/backup_config.yml
+
+- name: Syntax check — gather_config.yml
+  ansible.builtin.import_playbook: ../playbooks/gather_config.yml
+
+- name: Syntax check — site.yml
+  ansible.builtin.import_playbook: ../playbooks/site.yml

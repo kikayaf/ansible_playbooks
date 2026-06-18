@@ -1,0 +1,105 @@
+---
+# roles/ios_facts_gather/tasks/main.yml
+# ---------------------------------------------------------------------------
+# Gather facts from Cisco IOS devices and optionally save them to disk.
+#
+# Tags available:
+#   facts        — all tasks in this role
+#   interfaces   — interface-specific fact tasks
+#   hardware     — hardware fact tasks
+#   config       — configuration fact tasks
+#   debug        — debug/print output tasks
+# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# 1. Ensure the output directory exists on the control node (when saving)
+# ---------------------------------------------------------------------------
+- name: Create facts output directory on control node
+  ansible.builtin.file:
+    path: "{{ facts_output_dir }}"
+    state: directory
+    mode: "0755"
+  delegate_to: localhost
+  run_once: true
+  when: facts_save_to_file | bool
+  tags:
+    - facts
+
+# ---------------------------------------------------------------------------
+# 2. Collect facts from the device
+# ---------------------------------------------------------------------------
+- name: Gather IOS facts — subset {{ facts_gather_subset | join(', ') }}
+  cisco.ios.ios_facts:
+    gather_subset: "{{ facts_gather_subset }}"
+  register: ios_facts_result
+  retries: "{{ task_retries }}"
+  delay: "{{ task_retry_delay }}"
+  until: ios_facts_result is not failed
+  tags:
+    - facts
+
+# ---------------------------------------------------------------------------
+# 3. Display a summary of collected facts (debug)
+# ---------------------------------------------------------------------------
+- name: Display device hostname and IOS version
+  ansible.builtin.debug:
+    msg:
+      - "Hostname : {{ ansible_net_hostname | default('N/A') }}"
+      - "IOS Ver  : {{ ansible_net_version | default('N/A') }}"
+      - "Model    : {{ ansible_net_model | default('N/A') }}"
+      - "Serial   : {{ ansible_net_serialnum | default('N/A') }}"
+  tags:
+    - facts
+    - debug
+
+# ---------------------------------------------------------------------------
+# 4. Display interface facts (conditional on subset selection)
+# ---------------------------------------------------------------------------
+- name: Display interface facts
+  ansible.builtin.debug:
+    var: ansible_net_interfaces
+  when: "'interfaces' in facts_gather_subset"
+  tags:
+    - facts
+    - interfaces
+    - debug
+
+# ---------------------------------------------------------------------------
+# 5. Display hardware facts (conditional on subset selection)
+# ---------------------------------------------------------------------------
+- name: Display hardware facts
+  ansible.builtin.debug:
+    msg:
+      - "Free memory  : {{ ansible_net_memfree_mb | default('N/A') }} MB"
+      - "Total memory : {{ ansible_net_memtotal_mb | default('N/A') }} MB"
+      - "Image        : {{ ansible_net_image | default('N/A') }}"
+  when: "'hardware' in facts_gather_subset"
+  tags:
+    - facts
+    - hardware
+    - debug
+
+# ---------------------------------------------------------------------------
+# 6. Display config facts (conditional on subset selection)
+# ---------------------------------------------------------------------------
+- name: Display running configuration snippet
+  ansible.builtin.debug:
+    var: ansible_net_config
+  when: "'config' in facts_gather_subset"
+  tags:
+    - facts
+    - config
+    - debug
+
+# ---------------------------------------------------------------------------
+# 7. Save facts to a JSON file on the control node (optional)
+# ---------------------------------------------------------------------------
+- name: Save facts to JSON file
+  ansible.builtin.copy:
+    content: "{{ ansible_facts | to_nice_json }}"
+    dest: "{{ facts_output_dir }}/{{ inventory_hostname }}_facts.json"
+    mode: "0644"
+  delegate_to: localhost
+  when: facts_save_to_file | bool
+  tags:
+    - facts

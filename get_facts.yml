@@ -1,17 +1,83 @@
 ---
+# get_facts.yml
+# ---------------------------------------------------------------------------
+# Legacy entry-point playbook — kept for backwards compatibility.
+#
+# This playbook has been refactored into the ios_facts_gather role.
+# For new workflows, prefer:
+#   ansible-playbook playbooks/gather_facts.yml -i inventory/hosts.yml
+#
+# Usage (unchanged from original):
+#   ansible-playbook get_facts.yml -i inventory/hosts.yml
+# ---------------------------------------------------------------------------
+
 - name: Gather Cisco IOS device facts
-  hosts: all
-  gather_facts: no
+  hosts: cisco_ios
+  gather_facts: false   # IOS devices use ios_facts, not the default setup module
+
+  pre_tasks:
+    # Validate inventory before connecting to any device
+    - name: Validate that ansible_host is defined
+      ansible.builtin.assert:
+        that:
+          - ansible_host is defined
+          - ansible_host | length > 0
+        fail_msg: >
+          'ansible_host' is not set for {{ inventory_hostname }}.
+          Please define it in your inventory file.
+        success_msg: "ansible_host is set to {{ ansible_host }} — OK"
+      tags:
+        - always
 
   tasks:
-    - debug:
+    # -----------------------------------------------------------------------
+    # 1. Display any facts already present in the Ansible fact cache
+    # -----------------------------------------------------------------------
+    - name: Display cached Ansible facts (if any)
+      ansible.builtin.debug:
         var: ansible_facts
+      tags:
+        - facts
+        - debug
 
-    - name: Collect All IOS facts
-      ios_facts:
-        gather_subset: interfaces
-      register: output
+    # -----------------------------------------------------------------------
+    # 2. Collect IOS facts — interfaces subset (original behaviour)
+    # -----------------------------------------------------------------------
+    - name: Collect IOS facts — interfaces subset
+      cisco.ios.ios_facts:
+        gather_subset:
+          - interfaces
+      register: ios_facts_output
+      retries: 3
+      delay: 5
+      until: ios_facts_output is not failed
+      tags:
+        - facts
+        - interfaces
 
-    - name: Print Subset All 01
-      debug:
-        var: output
+    # -----------------------------------------------------------------------
+    # 3. Print collected interface facts
+    # -----------------------------------------------------------------------
+    - name: Print collected interface facts
+      ansible.builtin.debug:
+        var: ios_facts_output
+      tags:
+        - facts
+        - interfaces
+        - debug
+
+    # -----------------------------------------------------------------------
+    # 4. Display a human-readable interface summary
+    # -----------------------------------------------------------------------
+    - name: Display interface summary
+      ansible.builtin.debug:
+        msg: >
+          Interface {{ item.key }}:
+          admin={{ item.value.operstatus | default('N/A') }},
+          description="{{ item.value.description | default('') }}"
+      loop: "{{ ansible_net_interfaces | dict2items }}"
+      when: ansible_net_interfaces is defined
+      tags:
+        - facts
+        - interfaces
+        - debug

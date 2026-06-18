@@ -1,0 +1,76 @@
+---
+# playbooks/health_check.yml
+# Perform a basic health check on Cisco IOS devices:
+#   - CPU utilisation (show processes cpu)
+#   - Memory utilisation (show version)
+#   - Interface up/down status (ios_facts)
+# Run: ansible-playbook playbooks/health_check.yml
+
+- name: Cisco IOS health check
+  hosts: cisco_ios
+  gather_facts: no
+
+  tasks:
+
+    - name: Gather IOS facts (all subsets)
+      block:
+
+        - name: Collect hardware and interface facts
+          ios_facts:
+            gather_subset:
+              - all
+          register: ios_facts_result
+
+        - name: Retrieve CPU utilisation
+          ios_command:
+            commands:
+              - show processes cpu | include CPU utilization
+          register: cpu_output
+
+        - name: Retrieve memory utilisation
+          ios_command:
+            commands:
+              - show version | include bytes of memory
+          register: memory_output
+
+        - name: Identify interfaces that are operationally down
+          set_fact:
+            down_interfaces: >-
+              {{
+                ansible_net_interfaces
+                | dict2items
+                | selectattr('value.operstatus', 'equalto', 'down')
+                | map(attribute='key')
+                | list
+              }}
+
+        - name: Print health summary report
+          debug:
+            msg: |
+              ============================================================
+               Health Check Report — {{ inventory_hostname }}
+              ============================================================
+              Model        : {{ ansible_net_model        | default('N/A') }}
+              IOS version  : {{ ansible_net_version      | default('N/A') }}
+              Serial number: {{ ansible_net_serialnum    | default('N/A') }}
+              Hostname     : {{ ansible_net_hostname     | default('N/A') }}
+
+              CPU          : {{ cpu_output.stdout[0]    | default('N/A') }}
+              Memory       : {{ memory_output.stdout[0] | default('N/A') }}
+
+              Interfaces DOWN ({{ down_interfaces | length }}):
+              {% if down_interfaces %}
+              {% for intf in down_interfaces %}
+                - {{ intf }}
+              {% endfor %}
+              {% else %}
+                (all interfaces are operationally UP)
+              {% endif %}
+              ============================================================
+
+      rescue:
+        - name: Report health-check failure
+          debug:
+            msg: >
+              ERROR: Health check failed for {{ inventory_hostname }}.
+              Check device connectivity and credentials.

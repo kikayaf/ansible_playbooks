@@ -1,0 +1,99 @@
+---
+# playbooks/compliance_check.yml
+# Verify that each Cisco IOS device conforms to baseline security standards:
+#   - NTP server configured
+#   - DNS (ip name-server) configured
+#   - Logging host configured
+#   - Login banner configured
+#
+# Run: ansible-playbook playbooks/compliance_check.yml
+
+- name: Cisco IOS compliance check
+  hosts: cisco_ios
+  gather_facts: no
+
+  vars:
+    # Adjust these to match your organisation's standards
+    required_ntp_server:    "10.0.0.1"
+    required_dns_server:    "8.8.8.8"
+    required_logging_host:  "10.0.0.5"
+
+  tasks:
+
+    - name: Collect compliance evidence
+      block:
+
+        - name: Check NTP configuration
+          ios_command:
+            commands:
+              - show running-config | include ntp server
+          register: ntp_output
+
+        - name: Check DNS (ip name-server) configuration
+          ios_command:
+            commands:
+              - show running-config | include ip name-server
+          register: dns_output
+
+        - name: Check logging host configuration
+          ios_command:
+            commands:
+              - show running-config | include logging host
+          register: logging_output
+
+        - name: Check login banner configuration
+          ios_command:
+            commands:
+              - show running-config | include banner login
+          register: banner_output
+
+        # ── Compliance assertions ─────────────────────────────────────────
+
+        - name: "COMPLIANCE: NTP server is configured"
+          assert:
+            that:
+              - required_ntp_server in ntp_output.stdout[0]
+            fail_msg:    "FAIL — NTP server {{ required_ntp_server }} not found"
+            success_msg: "PASS — NTP server {{ required_ntp_server }} is configured"
+
+        - name: "COMPLIANCE: DNS server is configured"
+          assert:
+            that:
+              - required_dns_server in dns_output.stdout[0]
+            fail_msg:    "FAIL — DNS server {{ required_dns_server }} not found"
+            success_msg: "PASS — DNS server {{ required_dns_server }} is configured"
+
+        - name: "COMPLIANCE: Logging host is configured"
+          assert:
+            that:
+              - required_logging_host in logging_output.stdout[0]
+            fail_msg:    "FAIL — Logging host {{ required_logging_host }} not found"
+            success_msg: "PASS — Logging host {{ required_logging_host }} is configured"
+
+        - name: "COMPLIANCE: Login banner is configured"
+          assert:
+            that:
+              - banner_output.stdout[0] | length > 0
+            fail_msg:    "FAIL — No login banner found"
+            success_msg: "PASS — Login banner is configured"
+
+        # ── Summary report ────────────────────────────────────────────────
+
+        - name: Print compliance summary
+          debug:
+            msg: |
+              ============================================================
+               Compliance Report — {{ inventory_hostname }}
+              ============================================================
+              NTP    ({{ required_ntp_server   }}): {{ 'PASS' if required_ntp_server   in ntp_output.stdout[0]     else 'FAIL' }}
+              DNS    ({{ required_dns_server   }}): {{ 'PASS' if required_dns_server   in dns_output.stdout[0]     else 'FAIL' }}
+              SYSLOG ({{ required_logging_host }}): {{ 'PASS' if required_logging_host in logging_output.stdout[0] else 'FAIL' }}
+              Banner                             : {{ 'PASS' if banner_output.stdout[0] | length > 0               else 'FAIL' }}
+              ============================================================
+
+      rescue:
+        - name: Report compliance-check error
+          debug:
+            msg: >
+              ERROR: Compliance check could not complete for {{ inventory_hostname }}.
+              Verify connectivity and credentials.

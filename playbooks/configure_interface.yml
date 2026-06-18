@@ -1,0 +1,71 @@
+---
+# playbooks/configure_interface.yml
+# Configure a single interface description and admin state on Cisco IOS devices.
+#
+# Required variables (pass via host_vars, group_vars, or -e on the CLI):
+#   interface_name   – e.g. GigabitEthernet0/1
+#   interface_desc   – e.g. "Uplink to core-sw1"
+#   interface_state  – present (enabled) | absent (administratively disabled)
+#
+# Example:
+#   ansible-playbook playbooks/configure_interface.yml \
+#     -e "interface_name=GigabitEthernet0/1" \
+#     -e "interface_desc='Uplink to core'" \
+#     -e "interface_state=present"
+
+- name: Configure Cisco IOS interface
+  hosts: cisco_ios
+  gather_facts: no
+
+  pre_tasks:
+
+    - name: Validate required variables are defined
+      assert:
+        that:
+          - interface_name  is defined and interface_name  | length > 0
+          - interface_desc  is defined and interface_desc  | length > 0
+          - interface_state is defined and interface_state in ['present', 'absent']
+        fail_msg: >
+          Missing or invalid variables.
+          Provide: interface_name, interface_desc, interface_state (present|absent).
+        success_msg: "Variable validation passed for {{ inventory_hostname }}"
+
+  tasks:
+
+    - name: Apply interface configuration
+      block:
+
+        - name: Configure interface description and state
+          ios_interfaces:
+            config:
+              - name: "{{ interface_name }}"
+                description: "{{ interface_desc }}"
+                enabled: "{{ interface_state == 'present' }}"
+            state: merged
+          register: intf_result
+
+        - name: Show configuration change diff
+          debug:
+            var: intf_result.commands
+          when: intf_result.commands is defined
+
+      rescue:
+        - name: Report configuration failure
+          debug:
+            msg: >
+              ERROR: Failed to configure {{ interface_name }} on
+              {{ inventory_hostname }}. Review the error above.
+
+  post_tasks:
+
+    - name: Verify interface configuration was applied
+      ios_command:
+        commands:
+          - "show interfaces {{ interface_name }} | include Description|line protocol"
+      register: verify_output
+
+    - name: Display verification output
+      debug:
+        msg: |
+          Verification — {{ inventory_hostname }} / {{ interface_name }}:
+          {{ verify_output.stdout[0] }}

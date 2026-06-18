@@ -1,0 +1,16 @@
+---
+# Global variables available to every play in this project.
+
+# Directory paths (relative to the project root when running ansible-playbook)
+backup_dir: "backups"
+config_dir: "configs"
+log_dir:    "logs"
+
+# Date/time format used in backup filenames
+date_format: "%Y-%m-%d"
+
+# Default fact-gathering subset used by most playbooks
+default_gather_subset:
+  - interfaces
+  - hardware
+  - config

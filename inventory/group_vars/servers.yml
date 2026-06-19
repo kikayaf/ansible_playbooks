@@ -1,0 +1,35 @@
+---
+# =============================================================================
+# Group Variables — servers
+# =============================================================================
+# These variables apply to every host in the [servers] inventory group.
+# Override any of them per host by setting the variable inline in hosts.ini
+# or in inventory/host_vars/<hostname>.yml.
+# =============================================================================
+
+# ----- Connection settings ---------------------------------------------------
+
+# Standard SSH connection plugin (default for Linux/Unix servers).
+ansible_connection: ssh
+
+# SSH port (default 22). Change if your server listens on a non-standard port.
+ansible_port: 22
+
+# ----- Authentication --------------------------------------------------------
+# Prefer key-based authentication. The key file is set per host in hosts.ini.
+# If all servers share the same key or password, uncomment one of the options:
+
+# ansible_ssh_private_key_file: ~/.ssh/id_rsa
+
+# ansible_user: admin
+# ansible_password: !vault |
+#   <ansible-vault encrypted string>
+#   Generate with: ansible-vault encrypt_string '<password>' --name 'ansible_password'
+
+# ----- Privilege escalation (sudo) -------------------------------------------
+# Uncomment to enable sudo on all managed servers.
+
+# ansible_become: yes
+# ansible_become_method: sudo
+# ansible_become_password: !vault |
+#   <ansible-vault encrypted string>

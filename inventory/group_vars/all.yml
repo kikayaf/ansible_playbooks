@@ -1,0 +1,23 @@
+---
+# =============================================================================
+# Group Variables — all hosts
+# =============================================================================
+# These variables apply to every host in every inventory group.
+# They can be overridden by group-specific vars (group_vars/<group>.yml) or
+# host-specific vars (host_vars/<hostname>.yml).
+# =============================================================================
+
+# ----- Connection settings ---------------------------------------------------
+
+# Use standard SSH for Linux/Unix server management.
+ansible_connection: ssh
+
+# Default SSH port. Override per host in hosts.ini if a server uses a
+# non-standard port.
+ansible_port: 22
+
+# ----- Fact gathering --------------------------------------------------------
+
+# Enable standard Ansible fact gathering (runs the setup module automatically
+# at the start of every play, making ansible_facts available to all tasks).
+gather_facts: yes

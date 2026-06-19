@@ -1,24 +1,25 @@
 ---
-# Run this playbook against the cisco_ios inventory group:
+# Run this playbook against all servers in the inventory:
 #   ansible-playbook -i inventory/hosts.ini get_facts.yml
 #
-# Make sure inventory/hosts.ini is populated with your device details and
-# inventory/group_vars/cisco_ios.yml contains the correct connection settings
+# Make sure inventory/hosts.ini is populated with your server details and
+# inventory/group_vars/all.yml contains the correct connection settings
 # before executing.
 
-- name: Gather Cisco IOS device facts
-  hosts: cisco_ios
-  gather_facts: no
+- name: Gather server facts
+  hosts: all
+  gather_facts: yes
 
   tasks:
-    - debug:
+    - name: Print all gathered facts
+      debug:
         var: ansible_facts
 
-    - name: Collect All IOS facts
-      ios_facts:
-        gather_subset: interfaces
+    - name: Collect additional system facts
+      setup:
+        gather_subset: all
       register: output
 
-    - name: Print Subset All 01
+    - name: Print collected facts output
       debug:
         var: output

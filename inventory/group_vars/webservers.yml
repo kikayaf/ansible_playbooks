@@ -1,0 +1,49 @@
+---
+# =============================================================================
+# Group Variables — webservers
+# =============================================================================
+# These variables apply to every host in the [webservers] inventory group.
+# They can be overridden by host-specific variables defined in
+# inventory/host_vars/<hostname>.yml or inline in webservers.ini.
+# =============================================================================
+
+# ----- Connection settings ---------------------------------------------------
+
+# Use the standard SSH connection plugin for Linux/Unix web servers.
+ansible_connection: ssh
+
+# SSH port (default 22). Override per host in webservers.ini if a server uses
+# a non-standard port.
+ansible_port: 22
+
+# Disable host key checking during initial setup/testing.
+# Set to True in production to prevent MITM attacks.
+# ansible_ssh_common_args: '-o StrictHostKeyChecking=no'
+
+# ----- Fact gathering --------------------------------------------------------
+
+# Enable fact gathering so Ansible collects system information (OS, IPs, etc.)
+# before running tasks.
+gather_facts: true
+
+# ----- Authentication --------------------------------------------------------
+# Credentials are intentionally left out here so they can be set per host in
+# webservers.ini or encrypted with ansible-vault in host_vars files.
+# If all web servers share the same credentials, uncomment and fill in below:
+
+# ansible_user: ubuntu
+# ansible_password: !vault |
+#   <ansible-vault encrypted string>
+#   Generate with: ansible-vault encrypt_string '<password>' --name 'ansible_password'
+
+# For SSH key-based authentication (recommended for production):
+# ansible_ssh_private_key_file: ~/.ssh/id_rsa
+
+# ----- Privilege escalation --------------------------------------------------
+# Uncomment if your playbooks need to run commands as root (sudo),
+# e.g. installing packages or managing services.
+
+# ansible_become: yes
+# ansible_become_method: sudo
+# ansible_become_password: !vault |
+#   <ansible-vault encrypted string>
